@@ -1,0 +1,102 @@
+/*
+ ============================================================================
+ Name        : 7Seg_count.c
+ Author      : Ahasas
+ Version     :
+ Copyright   : Your copyright notice
+ Description : Hello World in C, Ansi-style
+ ============================================================================
+ */
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <stdint.h>
+#include <string.h>
+#include <errno.h> // it contains the error codes used by system calls
+#include <unistd.h> // it is unix standard header
+#include <fcntl.h> // this is file control header
+
+#define path "/sys/class/gpio"
+
+int gpio_dir(uint8_t dir, uint32_t gpio_pin)
+{
+	char buff[100];
+	snprintf(buff, sizeof(buff), "/gpio%d/direction",gpio_pin);
+	int fd, ret;
+	fd = open(buff,O_WRONLY);
+	if(fd < 0)
+	{
+		printf("Unable to open *direction* file\n");
+		return -1;
+	}
+	if(dir == 0)
+	{
+		ret = write(fd, "in", 3);
+
+	}
+	else
+	{
+		ret = write(fd, "out", 4);
+	}
+	if(ret <= 0)
+	{
+		printf("Unable to write into *direction* file\n");
+		return -1;
+	}
+	close(fd);
+	return 0;
+}
+
+int gpio_write(uint32_t gpio_pin, uint8_t value)
+{
+	int fd, ret;
+	char buff[100];
+	snprintf(buff, sizeof(buff), "/gpio%d/value",gpio_pin);
+	fd = open(buff, O_WRONLY);
+	if(fd < 0)
+	{
+		printf("Unable to open *value* file\n");
+		return -1;
+	}
+	if(value == 1)
+	{
+		ret = write(fd, "1", 2);
+	}
+	else
+	{
+		ret = write(fd, "0", 2);
+	}
+
+	close(fd);
+
+	if(ret <= 0)
+	{
+		printf("Unable to write into *value* file\n");
+		return -1;
+	}
+
+}
+
+int gpio_read(uint32_t gpio_pin, uint8_t value)
+{
+	int fd, ret;
+	char buff[100];
+	snprintf(buff, sizeof(buff), "/gpio/%d/value",gpio_pin);
+	fd = open(buff, O_WRONLY);
+	if(fd < 0)
+	{
+		printf("Unable to open *value* file\n");
+		return -1;
+	}
+	ret = read(fd, &value, 1);
+	if(ret <= 0)
+	{
+		printf("Unable to read *value* file\n");
+		return -1;
+	}
+
+}
+
+int main(void) {
+
+}

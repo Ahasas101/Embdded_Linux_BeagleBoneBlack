@@ -1,0 +1,15 @@
+12:09:49 **** Incremental Build of configuration Debug for project 7Seg_count ****
+make all 
+'Building file: ../src/7Seg_count.c'
+'Invoking: Cross GCC Compiler'
+arm-none-linux-gnueabihf-gcc -O0 -g3 -Wall -c -fmessage-length=0 -MMD -MP -MF"src/7Seg_count.d" -MT"src/7Seg_count.o" -o "src/7Seg_count.o" "../src/7Seg_count.c"
+'Finished building: ../src/7Seg_count.c'
+' '
+'Building target: 7Seg_count'
+'Invoking: Cross GCC Linker'
+arm-none-linux-gnueabihf-gcc  -o "7Seg_count"  ./src/7Seg_count.o   
+'Finished building target: 7Seg_count'
+' '
+
+12:09:50 Build Finished. 0 errors, 0 warnings. (took 745ms)
+
