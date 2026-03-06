@@ -1,4 +1,4 @@
-22:45:52 **** Incremental Build of configuration Debug for project Count_ButtonPress ****
+22:55:22 **** Incremental Build of configuration Debug for project Count_ButtonPress ****
 make all 
 'Building file: ../src/Count_ButtonPress.c'
 'Invoking: Cross GCC Compiler'
@@ -11,5 +11,5 @@ arm-none-linux-gnueabihf-gcc  -o "Count_ButtonPress"  ./src/Count_ButtonPress.o
 'Finished building target: Count_ButtonPress'
 ' '
 
-22:45:53 Build Finished. 0 errors, 0 warnings. (took 1s.378ms)
+22:55:23 Build Finished. 0 errors, 0 warnings. (took 782ms)
 

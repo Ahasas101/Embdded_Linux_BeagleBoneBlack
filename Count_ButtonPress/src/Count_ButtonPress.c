@@ -18,8 +18,6 @@
 #include <linux/gpio.h>//this contains structrues and ioctl commands used to control gpios
 #include <sys/ioctl.h>// system call used to control devices allows users to send command to device drivers
 
-
-
 /*==================================================================================
 BBB_expansion_header_P8_pins           GPIO number            7Seg Display segment
 ===================================================================================
@@ -33,6 +31,24 @@ P8.14                                  gpiochip3[26]                   f
 P8.16                                  gpiochip0[14]                   g
 =================================================================================== */
 
+#define GPIO_SEGA_CHIP       	1
+#define GPIO_SEGB_CHIP       	1
+#define GPIO_SEGC_CHIP       	1
+#define GPIO_DP_CHIP      		1
+#define GPIO_SEGD_CHIP      	0
+#define GPIO_SEGE_CHIP      	0
+#define GPIO_SEGF_CHIP      	3
+#define GPIO_SEGG_CHIP      	0
+
+#define GPIO_SEGA_PIN       	2
+#define GPIO_SEGB_PIN     		3
+#define GPIO_SEGC_PIN       	5
+#define GPIO_DP_PIN      		4
+#define GPIO_SEGD_PIN			13
+#define GPIO_SEGE_PIN      		12
+#define GPIO_SEGF_PIN      		26
+#define GPIO_SEGG_PIN      		14
+
 int look_up[10][7] = {{1,1,1,1,1,1,0}, \
 						{0,1,1,0,0,0,0},\
 						{1,1,0,1,1,0,1},\
@@ -45,34 +61,11 @@ int look_up[10][7] = {{1,1,1,1,1,1,0}, \
 						{1,1,1,1,0,1,1}};
 
 
-#define GPIO_66     66
-#define GPIO_67     67
-#define GPIO_69     69
-#define GPIO_68     68
-#define GPIO_45     45
-#define GPIO_44     44
-#define GPIO_26     26
-#define GPIO_46     46
+uint8_t chip_no[] = {1, 1, 1, 0, 0, 3, 0}; // these are application specific as we are connecting
+//pins of the 8 seg display and it will be easy if we store all these in an array
+uint8_t pin_no[] = {2, 3, 5, 13, 12, 26, 14};
+uint8_t fd[7];
 
-
-#define GPIO_SEGA       GPIO_66
-#define GPIO_SEGB       GPIO_67
-#define GPIO_SEGC       GPIO_69
-#define GPIO_DP      	GPIO_68
-#define GPIO_SEGD      	GPIO_45
-#define GPIO_SEGE      	GPIO_44
-#define GPIO_SEGF      	GPIO_26
-#define GPIO_SEGG      	GPIO_46
-
-
-
-#define GPIO_HIGH  		1
-#define GPIO_LOW   		0
-
-
-
-#define SEGMENT_ON          HIGH_VALUE
-#define SEGMENT_OFF         LOW_VALUE
 
 #define GPIO_DIR_IN		GPIOHANDLE_REQUEST_INPUT
 #define GPIO_DIR_OUT    GPIOHANDLE_REQUEST_OUTPUT
@@ -171,233 +164,48 @@ int gpio_read(int fd)
     return data.values[0];
 }
 
-
-
-int all_gpio_init()
+int all_gpio_init(void)
 {
-	int dir_status  = gpio_dir(GPIO_SEGA, GPIO_DIR_OUT);
-	if(dir_status < 0)
+	for(int i = 0; i < 7; i++)
 	{
-		return -1;
-	}
-	dir_status  = gpio_dir(GPIO_SEGB, GPIO_DIR_OUT);
-	if(dir_status < 0)
-	{
-		return -1;
-	}
-	dir_status  = gpio_dir(GPIO_SEGC, GPIO_DIR_OUT);
-	if(dir_status < 0)
-	{
-		return -1;
-	}
-	dir_status  = gpio_dir(GPIO_SEGD, GPIO_DIR_OUT);
-	if(dir_status < 0)
-	{
-		return -1;
-	}
-	dir_status  = gpio_dir(GPIO_SEGE, GPIO_DIR_OUT);
-	if(dir_status < 0)
-	{
-		return -1;
-	}
-	dir_status  = gpio_dir(GPIO_SEGF, GPIO_DIR_OUT);
-	if(dir_status < 0)
-	{
-		return -1;
-	}
-	dir_status  = gpio_dir(GPIO_SEGG, GPIO_DIR_OUT);
-	if(dir_status < 0)
-	{
-		return -1;
-	}
-
-	return 0;
-
-}
-
-int gpio_read(uint32_t gpio_pin)
-{
-    int fd;
-    char value;
-    char buff[100];
-
-    snprintf(buff, sizeof(buff), path "/gpio%d/value", gpio_pin);
-
-    fd = open(buff, O_RDONLY);
-    if(fd < 0)
-    {
-        printf("Unable to open value file\n");
-        return -1;
-    }
-
-    read(fd, &value, 1);
-    close(fd);
-
-    if(value == '0')
-        return 0;
-    else
-        return 1;
-}
-
-int gpio_edge(uint32_t gpio_pin, char *edge)
-{
-	char buff[100];
-	snprintf(buff, sizeof(buff),path "/gpio%d/edge", gpio_pin);
-	int fd, ret;
-	fd = open(buff, O_WRONLY);
-	if(fd < 0)
-	{
-		printf("Unable to open *edge* file\n");
-		return -1;
-	}
-	ret = write(fd, edge, strlen(edge));
-	if(ret <= 0)
-	{
-		printf("Unable to write into *edge* file\n");
-		return -1;
+		fd[i] = gpio_init(chip_no[i], pin_no[i], GPIO_DIR_OUT, GPIO_NO_PUPD);
+		if(fd[i] <= -1)
+		{
+			printf("Unable to initilize gpiochip%d ,gpiopin%d\n",chip_no[i],pin_no[i]);
+			return -1;
+		}
 	}
 	return 0;
 }
+
 
 int disp_8seg(uint8_t digit)
 {
-	switch(digit)
-	{
-	case 0:
-		gpio_write(GPIO_SEGA, look_up[0][0]);
-		gpio_write(GPIO_SEGB, look_up[0][1]);
-		gpio_write(GPIO_SEGC, look_up[0][2]);
-		gpio_write(GPIO_SEGD, look_up[0][3]);
-		gpio_write(GPIO_SEGE, look_up[0][4]);
-		gpio_write(GPIO_SEGF, look_up[0][5]);
-		gpio_write(GPIO_SEGG, look_up[0][6]);
-	break;
-
-	case 1:
-		gpio_write(GPIO_SEGA, look_up[1][0]);
-		gpio_write(GPIO_SEGB, look_up[1][1]);
-		gpio_write(GPIO_SEGC, look_up[1][2]);
-		gpio_write(GPIO_SEGD, look_up[1][3]);
-		gpio_write(GPIO_SEGE, look_up[1][4]);
-		gpio_write(GPIO_SEGF, look_up[1][5]);
-		gpio_write(GPIO_SEGG, look_up[1][6]);
-	break;
-
-	case 2:
-		gpio_write(GPIO_SEGA, look_up[2][0]);
-		gpio_write(GPIO_SEGB, look_up[2][1]);
-		gpio_write(GPIO_SEGC, look_up[2][2]);
-		gpio_write(GPIO_SEGD, look_up[2][3]);
-		gpio_write(GPIO_SEGE, look_up[2][4]);
-		gpio_write(GPIO_SEGF, look_up[2][5]);
-		gpio_write(GPIO_SEGG, look_up[2][6]);
-	break;
-
-	case 3:
-		gpio_write(GPIO_SEGA, look_up[3][0]);
-		gpio_write(GPIO_SEGB, look_up[3][1]);
-		gpio_write(GPIO_SEGC, look_up[3][2]);
-		gpio_write(GPIO_SEGD, look_up[3][3]);
-		gpio_write(GPIO_SEGE, look_up[3][4]);
-		gpio_write(GPIO_SEGF, look_up[3][5]);
-		gpio_write(GPIO_SEGG, look_up[3][6]);
-	break;
-
-	case 4:
-		gpio_write(GPIO_SEGA, look_up[4][0]);
-		gpio_write(GPIO_SEGB, look_up[4][1]);
-		gpio_write(GPIO_SEGC, look_up[4][2]);
-		gpio_write(GPIO_SEGD, look_up[4][3]);
-		gpio_write(GPIO_SEGE, look_up[4][4]);
-		gpio_write(GPIO_SEGF, look_up[4][5]);
-		gpio_write(GPIO_SEGG, look_up[4][6]);
-	break;
-
-	case 5:
-		gpio_write(GPIO_SEGA, look_up[5][0]);
-		gpio_write(GPIO_SEGB, look_up[5][1]);
-		gpio_write(GPIO_SEGC, look_up[5][2]);
-		gpio_write(GPIO_SEGD, look_up[5][3]);
-		gpio_write(GPIO_SEGE, look_up[5][4]);
-		gpio_write(GPIO_SEGF, look_up[5][5]);
-		gpio_write(GPIO_SEGG, look_up[5][6]);
-	break;
-
-	case 6:
-		gpio_write(GPIO_SEGA, look_up[6][0]);
-		gpio_write(GPIO_SEGB, look_up[6][1]);
-		gpio_write(GPIO_SEGC, look_up[6][2]);
-		gpio_write(GPIO_SEGD, look_up[6][3]);
-		gpio_write(GPIO_SEGE, look_up[6][4]);
-		gpio_write(GPIO_SEGF, look_up[6][5]);
-		gpio_write(GPIO_SEGG, look_up[6][6]);
-	break;
-
-	case 7:
-		gpio_write(GPIO_SEGA, look_up[7][0]);
-		gpio_write(GPIO_SEGB, look_up[7][1]);
-		gpio_write(GPIO_SEGC, look_up[7][2]);
-		gpio_write(GPIO_SEGD, look_up[7][3]);
-		gpio_write(GPIO_SEGE, look_up[7][4]);
-		gpio_write(GPIO_SEGF, look_up[7][5]);
-		gpio_write(GPIO_SEGG, look_up[7][6]);
-	break;
-
-	case 8:
-		gpio_write(GPIO_SEGA, look_up[8][0]);
-		gpio_write(GPIO_SEGB, look_up[8][1]);
-		gpio_write(GPIO_SEGC, look_up[8][2]);
-		gpio_write(GPIO_SEGD, look_up[8][3]);
-		gpio_write(GPIO_SEGE, look_up[8][4]);
-		gpio_write(GPIO_SEGF, look_up[8][5]);
-		gpio_write(GPIO_SEGG, look_up[8][6]);
-	break;
-
-	case 9:
-		gpio_write(GPIO_SEGA, look_up[9][0]);
-		gpio_write(GPIO_SEGB, look_up[9][1]);
-		gpio_write(GPIO_SEGC, look_up[9][2]);
-		gpio_write(GPIO_SEGD, look_up[9][3]);
-		gpio_write(GPIO_SEGE, look_up[9][4]);
-		gpio_write(GPIO_SEGF, look_up[9][5]);
-		gpio_write(GPIO_SEGG, look_up[9][6]);
-	break;
-
-	case 10:
-		gpio_write(GPIO_SEGA, 0);
-		gpio_write(GPIO_SEGB, 0);
-		gpio_write(GPIO_SEGC, 0);
-		gpio_write(GPIO_SEGD, 0);
-		gpio_write(GPIO_SEGE, 0);
-		gpio_write(GPIO_SEGF, 0);
-		gpio_write(GPIO_SEGG, 0);
-	break;
-
-	default:
+	if(digit > 9)
 		return -1;
-	break;
-	}
-	return 0;
 
+	for(int i = 0; i < 7; i++)
+		gpio_write(fd[i], look_up[digit][i]);
+
+	return 0;
 }
 
 
 
 
 int main(int argc, char *argv[]) {
-	all_gpio_init(); // here gpio for read function is not initialized so we'll do it next
-	gpio_dir(7, GPIO_DIR_IN);
-	int count = 0;
-	while(1)
+	all_gpio_init();
+	//int count = 0;
+	//while(1)
 	{
-		while(!gpio_read(7));
+		//while(!gpio_read(7));
 
-		disp_8seg(count);
-		printf("%d\n",count);
-		if(count == 9)
-		{
-			count = 0;
-		}
+		disp_8seg(1);
+//		printf("%d\n",count);
+//		if(count == 9)
+//		{
+//			count = 0;
+//		}
 
 	}
 
